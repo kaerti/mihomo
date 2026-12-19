@@ -150,7 +150,7 @@ jobs:
             mihomo-android-arm64-*.gz
 
   release:
-    name: Publish release
+    name: Upload Prerelease
     needs: [ax6000, android]
     runs-on: ubuntu-latest
     steps:
@@ -160,14 +160,33 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Publish to Releases
+      - name: Publish Prerelease-Alpha
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="alpha-smart-$(echo ${{ github.sha }} | cut -c1-7)-ebpf-trim"
+          BUILDTIME=$(TZ=Asia/Shanghai date)
+          cat > release.txt <<EOF
+          **[声明]** 本分支是在上游代码的基础上增加Smart策略组功能，关于Smart策略组的任何问题均与上游无关!
+          **[Announcement]** This branch is based on the upstream code to add Smart Groups functionality, any questions about Smart Groups are not related to the upstream!
+          **[公告]** 这个分支基于上游代码，用于添加智能组功能，任何关于智能组的问题都与上游无关！
+
+          Release created at  ${BUILDTIME}
+          Synchronize Alpha branch code updates, keeping only the latest version
+          同步 Alpha 分支代码更新，仅保留最新版本
+          <br>
+          [我应该下载哪个文件? / Which file should I download?](https://github.com/MetaCubeX/mihomo/wiki/FAQ)
+          [二进制文件筛选 / Binary file selector](https://metacubex.github.io/Meta-Docs/startup/#_1)
+          [查看文档 / Docs](https://metacubex.github.io/Meta-Docs/)
+
+          [Smart 策略组使用 / Smart Group Introduce](https://github.com/vernesong/OpenClash/releases/tag/mihomo)
+
+          EOF
           ls -lh dist
-          gh release create "${VERSION}" dist/*.gz \
+          gh release delete Prerelease-Alpha --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          gh release create Prerelease-Alpha dist/*.gz \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
-            --title "mihomo ${VERSION}" \
-            --notes "Trimmed core (no Tailscale/EasyTier/ZeroTier), with eBPF. android-arm64 for Android phone, ax6000-linux-arm64 for Redmi AX6000."
+            --title "Mihomo Alpha with Smart Group" \
+            --prerelease \
+            --generate-notes \
+            --notes-file release.txt
