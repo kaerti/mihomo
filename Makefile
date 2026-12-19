@@ -12,7 +12,7 @@ VERSION=TanakaLun-$(shell git rev-parse --short HEAD)
 endif
 
 BUILDTIME=$(shell date -u)
-GOBUILD=CGO_ENABLED=0 go build -tags with_gvisor -trimpath -ldflags '-X "github.com/metacubex/mihomo/constant.Version=$(VERSION)" \
+GOBUILD=CGO_ENABLED=0 go build -tags "with_gvisor no_tailscale no_easytier no_zerotier" -trimpath -ldflags '-X "github.com/metacubex/mihomo/constant.Version=$(VERSION)" \
 		-X "github.com/metacubex/mihomo/constant.BuildTime=$(BUILDTIME)" \
 		-w -s -buildid='
 
@@ -181,7 +181,7 @@ windows-arm32v7:
 # eBPF inbound builds require the with_ebpf build tag and the pre-generated BPF
 # objects in common/ebpf/internal/bpfgen (bpf2go output, committed). The
 # cilium/ebpf loader is pure Go, so cgo is not required.
-EBPF_TAGS=with_gvisor with_ebpf
+EBPF_TAGS=with_gvisor with_ebpf no_tailscale no_easytier no_zerotier
 
 ebpf_generate:
 	$(MAKE) -C common/ebpf generate
