@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   BUILDTAGS: "with_gvisor with_ebpf no_tailscale no_easytier no_zerotier"
@@ -63,7 +63,6 @@ jobs:
             -o mihomo
           ls -lh mihomo
           gzip -c mihomo > "mihomo-ax6000-linux-arm64-${VERSION}.gz"
-          sha256sum "mihomo-ax6000-linux-arm64-${VERSION}.gz" > mihomo-ax6000-linux-arm64.sha256
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
@@ -71,7 +70,6 @@ jobs:
           name: ax6000-linux-arm64
           path: |
             mihomo-ax6000-linux-arm64-*.gz
-            mihomo-ax6000-linux-arm64.sha256
 
   android:
     name: Android phone (android/arm64)
@@ -143,7 +141,6 @@ jobs:
           "${NDK_PATH}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-all mihomo
           ls -lh mihomo
           gzip -c mihomo > "mihomo-android-arm64-${VERSION}.gz"
-          sha256sum "mihomo-android-arm64-${VERSION}.gz" > mihomo-android-arm64.sha256
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
@@ -151,4 +148,26 @@ jobs:
           name: android-arm64
           path: |
             mihomo-android-arm64-*.gz
-            mihomo-android-arm64.sha256
+
+  release:
+    name: Publish release
+    needs: [ax6000, android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v7
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="alpha-smart-$(echo ${{ github.sha }} | cut -c1-7)-ebpf-trim"
+          ls -lh dist
+          gh release create "${VERSION}" dist/*.gz \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "mihomo ${VERSION}" \
+            --notes "Trimmed core (no Tailscale/EasyTier/ZeroTier), with eBPF. android-arm64 for Android phone, ax6000-linux-arm64 for Redmi AX6000."
