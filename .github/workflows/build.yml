@@ -135,6 +135,7 @@ jobs:
         run: |
           NDK_PATH=${{ steps.setup-ndk.outputs.ndk-path }}
           export CC="${NDK_PATH}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang"
+          export ANDROID_NDK_HOME="${NDK_PATH}"
           make ebpf_generate
           go build -v -tags "${BUILDTAGS}" -trimpath \
             -ldflags "-X 'github.com/metacubex/mihomo/constant.Version=${VERSION}' -X 'github.com/metacubex/mihomo/constant.BuildTime=${BUILDTIME}' -w -s -buildid=" \
